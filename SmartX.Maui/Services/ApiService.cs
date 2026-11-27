@@ -214,6 +214,138 @@ public class ApiService
         }
     }
 
+    // ================================================================
+    // PART 2 - REAL-TIME COMMAND STREAM (IIE, 2026)
+    // Each call returns null when the API cannot be reached, so the page
+    // can show an offline state instead of crashing (Microsoft Docs, 2026).
+    // ================================================================
+
+    private async Task<T?> GetOrNullAsync<T>(string route) where T : class
+    {
+        try
+        {
+            var result = await _http.GetFromJsonAsync<T>(route);
+            IsApiOnline = true;
+            return result;
+        }
+        catch
+        {
+            IsApiOnline = false;
+            return null;
+        }
+    }
+
+    private static string Query(params (string Key, string? Value)[] parts)
+    {
+        var pairs = parts
+            .Where(p => !string.IsNullOrWhiteSpace(p.Value))
+            .Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value!)}");
+        string joined = string.Join("&", pairs);
+        return joined.Length == 0 ? string.Empty : "?" + joined;
+    }
+
+    // GET /api/stream/stats
+    public Task<StreamStats?> GetStreamStatsAsync() =>
+        GetOrNullAsync<StreamStats>("api/stream/stats");
+
+    // GET /api/stream/recent
+    public Task<List<ProcessedPacket>?> GetRecentPacketsAsync(int count) =>
+        GetOrNullAsync<List<ProcessedPacket>>($"api/stream/recent?count={count}");
+
+    // GET /api/devices - search / filter. log=true only when the operator
+    // runs the search, so the suggestion engine learns from it.
+    public Task<List<DeviceSnapshot>?> SearchDevicesAsync(string? query, string? category, string? alert, bool log) =>
+        GetOrNullAsync<List<DeviceSnapshot>>("api/devices" + Query(
+            ("q", query), ("category", category), ("alert", alert), ("log", log ? "true" : null)));
+
+    // GET /api/devices/{mac}
+    public Task<DeviceSnapshot?> GetDeviceAsync(string mac, bool log) =>
+        GetOrNullAsync<DeviceSnapshot>($"api/devices/{Uri.EscapeDataString(mac)}" + (log ? "?log=true" : string.Empty));
+
+    // GET /api/devices/{mac}/history
+    public Task<Dictionary<string, List<HistoryPoint>>?> GetHistoryAsync(string mac, int max) =>
+        GetOrNullAsync<Dictionary<string, List<HistoryPoint>>>($"api/devices/{Uri.EscapeDataString(mac)}/history?max={max}");
+
+    // GET /api/alerts
+    public Task<AlertSnapshot?> GetAlertsAsync(int count) =>
+        GetOrNullAsync<AlertSnapshot>($"api/alerts?count={count}");
+
+    // GET /api/insights
+    public Task<List<Insight>?> GetInsightsAsync(int max) =>
+        GetOrNullAsync<List<Insight>>($"api/insights?max={max}");
+
+    // GET /api/commands/stack
+    public Task<CommandStack?> GetCommandStackAsync(int count) =>
+        GetOrNullAsync<CommandStack>($"api/commands/stack?count={count}");
+
+    // POST /api/commands
+    public async Task<(bool Ok, string Message)> SendCommandAsync(CommandRequest request)
+    {
+        try
+        {
+            var response = await _http.PostAsJsonAsync("api/commands", request);
+            var body = await response.Content.ReadFromJsonAsync<CommandResponse>();
+            return response.IsSuccessStatusCode
+                ? (true, $"Sent: {body?.Command?.Description}")
+                : (false, body?.Error ?? $"Command failed ({(int)response.StatusCode}).");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Command failed: {ex.Message}");
+        }
+    }
+
+    // POST /api/commands/undo
+    public async Task<(bool Ok, string Message)> UndoAsync()
+    {
+        try
+        {
+            var response = await _http.PostAsync("api/commands/undo", null);
+            var body = await response.Content.ReadFromJsonAsync<CommandResponse>();
+            return response.IsSuccessStatusCode
+                ? (true, $"Undone: {body?.Undone?.Description}")
+                : (false, body?.Error ?? "Nothing to undo.");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Undo failed: {ex.Message}");
+        }
+    }
+    // PART 3 - NETWORK TOPOLOGY AND MESH ROUTING (IIE, 2026)
+
+    // GET /api/topology
+    public Task<TopologySnapshot?> GetTopologyAsync() =>
+        GetOrNullAsync<TopologySnapshot>("api/topology");
+
+    // GET /api/topology/route/{id}
+    public Task<RouteInfo?> GetRouteAsync(string mac) =>
+        GetOrNullAsync<RouteInfo>($"api/topology/route/{Uri.EscapeDataString(mac)}");
+
+    // GET /api/topology/traversal?mode=bfs|dfs
+    public Task<TraversalInfo?> GetTraversalAsync(string mode) =>
+        GetOrNullAsync<TraversalInfo>($"api/topology/traversal?mode={mode}");
+
+    // GET /api/topology/mst?algorithm=prim|kruskal
+    public Task<MstInfo?> GetMstAsync(string algorithm) =>
+        GetOrNullAsync<MstInfo>($"api/topology/mst?algorithm={algorithm}");
+
+    // GET /api/history/range (AVL tree range query)
+    public Task<HistoryRangeResult?> GetHistoryRangeAsync(string mac, string sensorType, DateTime? from, DateTime? to) =>
+        GetOrNullAsync<HistoryRangeResult>("api/history/range" + Query(
+            ("mac", mac),
+            ("sensorType", sensorType),
+            ("from", from?.ToUniversalTime().ToString("o")),
+            ("to", to?.ToUniversalTime().ToString("o"))));
+
+    // Shape shared by the command and undo responses.
+    private sealed class CommandResponse
+    {
+        public CommandRecord? Command { get; set; }
+        public CommandRecord? Undone { get; set; }
+        public int UndoDepth { get; set; }
+        public string? Error { get; set; }
+    }
+
     // Lightweight connectivity probe used by the dashboard status pill
     // (Microsoft Docs, 2026).
     public async Task<bool> IsApiOnlineAsync()

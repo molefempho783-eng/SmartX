@@ -23,9 +23,14 @@ public static class MauiProgram
         builder.Services.AddSingleton<ApiService>();
 
         // Register pages for DI resolution (Microsoft Docs, 2026).
-        builder.Services.AddTransient<LandingPage>();
-        builder.Services.AddTransient<SensorRegistrationPage>();
-        builder.Services.AddTransient<TelemetryDashboardPage>();
+        // Part 2: pages are singletons so each one keeps its state (form
+        // input, filters, selected device) when the user navigates away and
+        // comes back (IIE, 2026).
+        builder.Services.AddSingleton<LandingPage>();
+        builder.Services.AddSingleton<SensorRegistrationPage>();
+        builder.Services.AddSingleton<TelemetryDashboardPage>();
+        builder.Services.AddSingleton<CommandStreamPage>();
+        builder.Services.AddSingleton<NetworkTopologyPage>();
 
 #if DEBUG
         builder.Logging.AddDebug();

@@ -34,3 +34,4 @@ Desktop.ini
 *.nupkg
 packages/
 .nuget/
+commit-part1.ps1

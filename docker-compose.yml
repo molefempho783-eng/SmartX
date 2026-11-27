@@ -28,6 +28,21 @@ services:
       retries: 3
       start_period: 10s
 
+  #  Part 2: simulated ESP32 fleet (IIE, 2026)
+  # Only starts when asked for:  docker compose --profile simulator up --build
+  smartx-simulator:
+    build:
+      context: ./SmartX.Simulator
+      dockerfile: Dockerfile
+    image: smartx-simulator:latest
+    container_name: smartx-simulator
+    profiles: ["simulator"]
+    depends_on:
+      - smartx-api
+    # Talks to the API over the compose network, exactly like a device would.
+    command: ["--api", "http://smartx-api:8080", "--no-keys", "--spike-every", "20"]
+    restart: unless-stopped
+
 # Named volumes (optional — uncomment if you prefer managed volumes)
 # volumes:
 #   uploads:

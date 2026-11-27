@@ -38,6 +38,16 @@
                         Margin="5"
                         BackgroundColor="#ffffff" TextColor="#1F4E79"
                         BorderColor="#1F4E79" BorderWidth="1" />
+                <Button Text="Real-Time Command Stream"
+                        Clicked="OnCommandStreamClicked"
+                        Margin="5"
+                        BackgroundColor="#ffffff" TextColor="#1F4E79"
+                        BorderColor="#1F4E79" BorderWidth="1" />
+                <Button Text="Network Topology"
+                        Clicked="OnTopologyClicked"
+                        Margin="5"
+                        BackgroundColor="#ffffff" TextColor="#1F4E79"
+                        BorderColor="#1F4E79" BorderWidth="1" />
             </FlexLayout>
 
             <!-- Pillar 1: Sensor Data Ingestion (ACTIVE) (IIE, 2026). -->
@@ -65,48 +75,54 @@
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Pillar 2: Real-Time Command Stream (LOCKED) (IIE, 2026). -->
+            <!-- Pillar 2: Real-Time Command Stream (ACTIVE - Part 2) (IIE, 2026). -->
             <Border
-                Stroke="#e0e0e0"
+                Stroke="#1F4E79"
                 StrokeThickness="2"
                 BackgroundColor="White"
                 Padding="20"
-                Opacity="0.5"
                 StrokeShape="RoundRectangle 12">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnCommandStreamTapped" />
+                </Border.GestureRecognizers>
                 <VerticalStackLayout Spacing="10">
                     <Label Text="⚡" FontSize="48" HorizontalOptions="Center" />
                     <Label Text="Real-Time Command Stream" FontSize="18" FontAttributes="Bold"
                            HorizontalOptions="Center" TextColor="#333" />
-                    <Label Text="Issue manual override commands"
-                           FontSize="12" TextColor="#666" HorizontalOptions="Center" />
-                    <Border BackgroundColor="#e0e0e0" Padding="10,4"
+                    <Label Text="Live queues, manual override commands with undo, and automated insights"
+                           FontSize="12" TextColor="#666" HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center" />
+                    <Border BackgroundColor="#D5E8D4" Padding="10,4"
                             HorizontalOptions="Center" StrokeThickness="0"
                             StrokeShape="RoundRectangle 20">
-                        <Label Text="PART 2" FontSize="10" FontAttributes="Bold"
-                               TextColor="#616161" />
+                        <Label Text="ACTIVE" FontSize="10" FontAttributes="Bold"
+                               TextColor="#2e7d32" />
                     </Border>
                 </VerticalStackLayout>
             </Border>
 
-            <!-- Pillar 3: Network Topology (LOCKED) (IIE, 2026). -->
+            <!-- Pillar 3: Network Topology and Mesh Routing (ACTIVE - Part 3) (IIE, 2026). -->
             <Border
-                Stroke="#e0e0e0"
+                Stroke="#1F4E79"
                 StrokeThickness="2"
                 BackgroundColor="White"
                 Padding="20"
-                Opacity="0.5"
                 StrokeShape="RoundRectangle 12">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnTopologyTapped" />
+                </Border.GestureRecognizers>
                 <VerticalStackLayout Spacing="10">
                     <Label Text="🌐" FontSize="48" HorizontalOptions="Center" />
                     <Label Text="Network Topology &amp; Mesh Routing" FontSize="18"
                            FontAttributes="Bold" HorizontalOptions="Center" TextColor="#333" />
-                    <Label Text="Visualise mesh network and routing paths"
-                           FontSize="12" TextColor="#666" HorizontalOptions="Center" />
-                    <Border BackgroundColor="#e0e0e0" Padding="10,4"
+                    <Label Text="Live mesh map, BFS/DFS reachability, minimum-spanning-tree routing and AVL-backed history"
+                           FontSize="12" TextColor="#666" HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center" />
+                    <Border BackgroundColor="#D5E8D4" Padding="10,4"
                             HorizontalOptions="Center" StrokeThickness="0"
                             StrokeShape="RoundRectangle 20">
-                        <Label Text="FINAL PoE" FontSize="10" FontAttributes="Bold"
-                               TextColor="#616161" />
+                        <Label Text="ACTIVE" FontSize="10" FontAttributes="Bold"
+                               TextColor="#2e7d32" />
                     </Border>
                 </VerticalStackLayout>
             </Border>

@@ -50,4 +50,16 @@
         ContentTemplate="{DataTemplate pages:TelemetryDashboardPage}"
         Route="TelemetryDashboardPage" />
 
+    <!-- Part 2: Real-Time Command Stream route (IIE, 2026). -->
+    <ShellContent
+        Title="Real-Time Command Stream"
+        ContentTemplate="{DataTemplate pages:CommandStreamPage}"
+        Route="CommandStreamPage" />
+
+    <!-- Part 3: Network Topology and Mesh Routing route (IIE, 2026). -->
+    <ShellContent
+        Title="Network Topology &amp; Mesh Routing"
+        ContentTemplate="{DataTemplate pages:NetworkTopologyPage}"
+        Route="NetworkTopologyPage" />
+
 </Shell>

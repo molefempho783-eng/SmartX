@@ -28,6 +28,31 @@ public partial class LandingPage : ContentPage
     {
         await Shell.Current.GoToAsync("//TelemetryDashboardPage");
     }
+
+    // Part 2: Real-Time Command Stream - tap on the pillar card (IIE, 2026).
+    private async void OnCommandStreamTapped(object sender, TappedEventArgs e)
+    {
+        await Shell.Current.GoToAsync("//CommandStreamPage");
+    }
+
+    // Button variant of the same navigation (Microsoft Docs, 2026).
+    private async void OnCommandStreamClicked(object sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("//CommandStreamPage");
+    }
+
+    // Final PoE pillar - shows the placeholder page (IIE, 2026).
+    // Part 3: Network Topology - tap on the pillar card (IIE, 2026).
+    private async void OnTopologyTapped(object sender, TappedEventArgs e)
+    {
+        await Shell.Current.GoToAsync("//NetworkTopologyPage");
+    }
+
+    // Button variant of the same navigation (Microsoft Docs, 2026).
+    private async void OnTopologyClicked(object sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("//NetworkTopologyPage");
+    }
 }
 
 /* Reference List

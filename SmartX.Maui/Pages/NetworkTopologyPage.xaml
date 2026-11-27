@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Network Topology and Mesh Routing dashboard (IIE, 2026).
+  Map, graph algorithms, route tracer and AVL-backed history in one page
+  (Microsoft Docs, 2026).
+-->
+<ContentPage
+    x:Class="SmartX.Maui.Pages.NetworkTopologyPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Network Topology"
+    BackgroundColor="#f5f7fa">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+
+            <!-- Header and connection state. -->
+            <Label Text="Network Topology and Mesh Routing" FontSize="22"
+                   FontAttributes="Bold" TextColor="#1F4E79" />
+            <Label x:Name="StatusLabel" Text="Connecting..." FontSize="12" TextColor="#6c757d" />
+
+            <!-- Headline numbers from /api/topology. -->
+            <Border BackgroundColor="White" Stroke="#e0e0e0" Padding="14"
+                    StrokeShape="RoundRectangle 10">
+                <VerticalStackLayout Spacing="4">
+                    <Label x:Name="DevicesLabel" FontSize="14" FontAttributes="Bold" TextColor="#333" />
+                    <Label x:Name="RoutingLabel" FontSize="13" TextColor="#555" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- The mesh map. -->
+            <GraphicsView x:Name="MapView" HeightRequest="380" />
+
+            <FlexLayout Wrap="Wrap" Direction="Row">
+                <Label Text="● Connected" TextColor="#16a34a" FontSize="12" Margin="0,0,14,0" />
+                <Label Text="● Down" TextColor="#dc2626" FontSize="12" Margin="0,0,14,0" />
+                <Label Text="● Cut off" TextColor="#f97316" FontSize="12" Margin="0,0,14,0" />
+                <Label Text="━ Spanning tree" TextColor="#16a34a" FontSize="12" Margin="0,0,14,0" />
+                <Label Text="━ Selected route" TextColor="#d97706" FontSize="12" />
+            </FlexLayout>
+
+            <!-- Failed devices. -->
+            <Border BackgroundColor="White" Stroke="#e0e0e0" Padding="14"
+                    StrokeShape="RoundRectangle 10">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Failed devices" FontSize="15" FontAttributes="Bold" TextColor="#1F4E79" />
+                    <Label x:Name="FailedLabel" FontSize="12" TextColor="#555" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- BFS and DFS: which devices can the gateway still reach? -->
+            <Border BackgroundColor="White" Stroke="#e0e0e0" Padding="14"
+                    StrokeShape="RoundRectangle 10">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Reachability (graph traversal)" FontSize="15"
+                           FontAttributes="Bold" TextColor="#1F4E79" />
+                    <FlexLayout Wrap="Wrap" Direction="Row">
+                        <Button Text="BFS" Clicked="OnBfsClicked" BackgroundColor="#1F4E79"
+                                TextColor="White" HeightRequest="36" Margin="0,0,6,6" />
+                        <Button Text="DFS" Clicked="OnDfsClicked" BackgroundColor="#1F4E79"
+                                TextColor="White" HeightRequest="36" Margin="0,0,6,6" />
+                    </FlexLayout>
+                    <Label x:Name="TraversalLabel" FontSize="12" TextColor="#333" />
+                    <Label x:Name="TraversalNote" FontSize="12" TextColor="#9a3412" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Prim and Kruskal: the cheapest way to connect everything. -->
+            <Border BackgroundColor="White" Stroke="#e0e0e0" Padding="14"
+                    StrokeShape="RoundRectangle 10">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Power-efficient routing (minimum spanning tree)" FontSize="15"
+                           FontAttributes="Bold" TextColor="#1F4E79" />
+                    <FlexLayout Wrap="Wrap" Direction="Row">
+                        <Button Text="Prim" Clicked="OnPrimClicked" BackgroundColor="#1F4E79"
+                                TextColor="White" HeightRequest="36" Margin="0,0,6,6" />
+                        <Button Text="Kruskal" Clicked="OnKruskalClicked" BackgroundColor="#1F4E79"
+                                TextColor="White" HeightRequest="36" Margin="0,0,6,6" />
+                    </FlexLayout>
+                    <Label x:Name="MstLabel" FontSize="12" TextColor="#333" />
+                </VerticalStackLayout>
+            </Border>
+            <!-- Route tracer and history log for the chosen device. -->
+            <Border BackgroundColor="White" Stroke="#e0e0e0" Padding="14"
+                    StrokeShape="RoundRectangle 10">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Route tracer and history log" FontSize="15"
+                           FontAttributes="Bold" TextColor="#1F4E79" />
+
+                    <!-- Tap a device (MAC) to trace its path to the gateway. -->
+                    <Label Text="1. Tap a device" FontSize="12" TextColor="#6c757d" />
+                    <FlexLayout x:Name="DeviceChips" Wrap="Wrap" Direction="Row">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Text="{Binding .}" Clicked="OnDeviceChipClicked"
+                                        BackgroundColor="#E8EEF5" TextColor="#1F4E79"
+                                        FontSize="12" HeightRequest="34" Padding="10,0"
+                                        Margin="0,0,6,6" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                    <Label x:Name="RouteLabel" FontSize="12" TextColor="#333"
+                           Text="Pick a device to trace its path to the gateway." />
+
+                    <!-- Sensors that device really has. -->
+                    <Label Text="2. Tap a sensor" FontSize="12" TextColor="#6c757d" />
+                    <FlexLayout x:Name="SensorChips" Wrap="Wrap" Direction="Row">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Text="{Binding .}" Clicked="OnSensorChipClicked"
+                                        BackgroundColor="#E8EEF5" TextColor="#1F4E79"
+                                        FontSize="12" HeightRequest="34" Padding="10,0"
+                                        Margin="0,0,6,6" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+
+                    <Label Text="3. Choose a time window" FontSize="12" TextColor="#6c757d" />
+                    <FlexLayout Wrap="Wrap" Direction="Row">
+                        <Button Text="Last 10 sec" Clicked="OnHistory10Clicked" BackgroundColor="#ffffff"
+                                TextColor="#1F4E79" BorderColor="#1F4E79" BorderWidth="1"
+                                HeightRequest="36" Margin="0,0,6,6" />
+                        <Button Text="Last 1 min" Clicked="OnHistory60Clicked" BackgroundColor="#ffffff"
+                                TextColor="#1F4E79" BorderColor="#1F4E79" BorderWidth="1"
+                                HeightRequest="36" Margin="0,0,6,6" />
+                        <Button Text="All" Clicked="OnHistoryAllClicked" BackgroundColor="#ffffff"
+                                TextColor="#1F4E79" BorderColor="#1F4E79" BorderWidth="1"
+                                HeightRequest="36" Margin="0,0,6,6" />
+                    </FlexLayout>
+
+                    <!-- Evidence that the AVL tree skips most of its nodes. -->
+                    <Label x:Name="EvidenceLabel" FontSize="12" FontAttributes="Bold" TextColor="#2e7d32" />
+                    <GraphicsView x:Name="HistoryChart" HeightRequest="170" />
+
+                    <VerticalStackLayout x:Name="HistoryList" Spacing="2">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Label Text="{Binding .}" FontSize="12" TextColor="#333" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
+
+<!--
+  Reference List
+  IIE, 2026. PROG7312 POE. The Independent Institute of Education (Pty) Ltd.
+
+  Microsoft Docs, 2026. Bindable layouts in .NET MAUI. [online] Available at: <https://learn.microsoft.com/en-us/dotnet/maui/user-interface/layouts/bindablelayout> [Accessed ...].
+
+  Microsoft Docs, 2026. GraphicsView in .NET MAUI. [online] Available at: <https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/graphicsview> [Accessed ...].
+
+  Microsoft Docs, 2026. Picker in .NET MAUI. [online] Available at: <https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/picker> [Accessed ...].
+-->

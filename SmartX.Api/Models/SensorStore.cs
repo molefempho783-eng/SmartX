@@ -43,6 +43,21 @@ public class SensorStore
         }
     }
 
+    // Part 2: the TelemetryProcessor writes already-formatted lines here so
+    // the Part 1 dashboard keeps working. The log is capped so a long
+    // simulator run cannot grow it forever (IIE, 2026).
+    private const int MaxLogLines = 10_000;
+
+    public void RecordLine(string line)
+    {
+        lock (_lock)
+        {
+            _telemetryLog.Add(line);
+            if (_telemetryLog.Count > MaxLogLines + 1_000)
+                _telemetryLog.RemoveRange(0, _telemetryLog.Count - MaxLogLines);
+        }
+    }
+
     public object GetDashboardSummary()
     {
         lock (_lock)

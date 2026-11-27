@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Real-Time Command Stream and History (Part 2): live queue statistics,
+  automated insights, device search / filter, per-device timeline, manual
+  override commands with undo, and the live packet stream (IIE, 2026).
+-->
+<ContentPage
+    x:Class="SmartX.Maui.Pages.CommandStreamPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:models="clr-namespace:SmartX.Maui.Models"
+    Title="Real-Time Command Stream"
+    BackgroundColor="#f5f7fa">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="14">
+
+            <!-- Header (IIE, 2026). -->
+            <FlexLayout Direction="Row" Wrap="Wrap" JustifyContent="SpaceBetween" AlignItems="Center">
+                <VerticalStackLayout Spacing="2">
+                    <Label Text="Real-Time Command Stream" FontSize="24"
+                           FontAttributes="Bold" TextColor="#1F4E79" />
+                    <Label x:Name="LastUpdatedLabel" Text="Waiting for first poll..."
+                           FontSize="11" TextColor="#6c757d" />
+                </VerticalStackLayout>
+
+                <HorizontalStackLayout Spacing="8">
+                    <Button x:Name="LiveToggleButton" Text="Pause live updates"
+                            Clicked="OnToggleLiveClicked"
+                            FontSize="12" HeightRequest="34" Padding="14,0"
+                            BackgroundColor="#f0f0f0" TextColor="#333" />
+                    <Border x:Name="StatusPill" BackgroundColor="#e0e0e0" Padding="12,6"
+                            StrokeThickness="0" StrokeShape="RoundRectangle 20"
+                            VerticalOptions="Center">
+                        <Label x:Name="StatusLabel" Text="Connecting..." FontSize="11"
+                               FontAttributes="Bold" TextColor="#616161" />
+                    </Border>
+                </HorizontalStackLayout>
+            </FlexLayout>
+
+            <!-- Pipeline and alert counters (IIE, 2026). -->
+            <FlexLayout Direction="Row" Wrap="Wrap" JustifyContent="Start">
+                <Border BackgroundColor="White" Padding="14" Margin="0,0,10,10"
+                        StrokeThickness="0" StrokeShape="RoundRectangle 8" MinimumWidthRequest="140">
+                    <VerticalStackLayout Spacing="2">
+                        <Label x:Name="StandardDepthLabel" Text="0" FontSize="26" FontAttributes="Bold"
+                               TextColor="#1F4E79" HorizontalOptions="Center" />
+                        <Label Text="Standard queue (FIFO)" FontSize="11" TextColor="#6c757d" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border BackgroundColor="White" Padding="14" Margin="0,0,10,10"
+                        StrokeThickness="0" StrokeShape="RoundRectangle 8" MinimumWidthRequest="140">
+                    <VerticalStackLayout Spacing="2">
+                        <Label x:Name="PriorityDepthLabel" Text="0" FontSize="26" FontAttributes="Bold"
+                               TextColor="#991b1b" HorizontalOptions="Center" />
+                        <Label Text="Priority queue" FontSize="11" TextColor="#6c757d" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border BackgroundColor="White" Padding="14" Margin="0,0,10,10"
+                        StrokeThickness="0" StrokeShape="RoundRectangle 8" MinimumWidthRequest="140">
+                    <VerticalStackLayout Spacing="2">
+                        <Label x:Name="BypassLabel" Text="0" FontSize="26" FontAttributes="Bold"
+                               TextColor="#991b1b" HorizontalOptions="Center" />
+                        <Label Text="Critical bypasses" FontSize="11" TextColor="#6c757d" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border BackgroundColor="White" Padding="14" Margin="0,0,10,10"
+                        StrokeThickness="0" StrokeShape="RoundRectangle 8" MinimumWidthRequest="160">
+                    <VerticalStackLayout Spacing="2">
+                        <Label x:Name="WaitLabel" Text="- / -" FontSize="20" FontAttributes="Bold"
+                               TextColor="#1F4E79" HorizontalOptions="Center" />
+                        <Label Text="Avg wait ms (std / priority)" FontSize="11" TextColor="#6c757d" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border BackgroundColor="White" Padding="14" Margin="0,0,10,10"
+                        StrokeThickness="0" StrokeShape="RoundRectangle 8" MinimumWidthRequest="140">
+                    <VerticalStackLayout Spacing="2">
+                        <Label x:Name="FaultsLabel" Text="0" FontSize="26" FontAttributes="Bold"
+                               TextColor="#991b1b" HorizontalOptions="Center" />
+                        <Label Text="Active faults" FontSize="11" TextColor="#6c757d" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border BackgroundColor="White" Padding="14" Margin="0,0,10,10"
+                        StrokeThickness="0" StrokeShape="RoundRectangle 8" MinimumWidthRequest="140">
+                    <VerticalStackLayout Spacing="2">
+                        <Label x:Name="OfflineLabel" Text="0" FontSize="26" FontAttributes="Bold"
+                               TextColor="#9a3412" HorizontalOptions="Center" />
+                        <Label Text="Offline nodes" FontSize="11" TextColor="#6c757d" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border BackgroundColor="White" Padding="14" Margin="0,0,10,10"
+                        StrokeThickness="0" StrokeShape="RoundRectangle 8" MinimumWidthRequest="140">
+                    <VerticalStackLayout Spacing="2">
+                        <Label x:Name="DuplicatesLabel" Text="0" FontSize="26" FontAttributes="Bold"
+                               TextColor="#1F4E79" HorizontalOptions="Center" />
+                        <Label Text="Duplicates suppressed" FontSize="11" TextColor="#6c757d" HorizontalOptions="Center" />
+                    </VerticalStackLayout>
+                </Border>
+            </FlexLayout>
+
+            <!-- Suggested actions / automated insights (IIE, 2026). -->
+            <Border BackgroundColor="White" Padding="14" StrokeThickness="0" StrokeShape="RoundRectangle 8">
+                <VerticalStackLayout Spacing="10">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Automated Insights" FontSize="16" FontAttributes="Bold" TextColor="#1F4E79" />
+                        <Label Text="Ranked suggestions learned from your past commands and searches, plus trend predictions."
+                               FontSize="11" TextColor="#6c757d" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout x:Name="InsightList" Spacing="8"
+                                         BindableLayout.EmptyView="No suggestions right now - everything looks normal.">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:Insight">
+                                <Border BackgroundColor="#fafbfc" Padding="12" Stroke="#e5e7eb"
+                                        StrokeThickness="1" StrokeShape="RoundRectangle 8">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                        <Border Grid.Column="0" BackgroundColor="{Binding KindBackground}"
+                                                Padding="8,4" StrokeThickness="0" StrokeShape="RoundRectangle 12"
+                                                VerticalOptions="Start">
+                                            <Label Text="{Binding KindText}" FontSize="10" FontAttributes="Bold"
+                                                   TextColor="{Binding KindColor}" />
+                                        </Border>
+                                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                            <Label Text="{Binding Title}" FontSize="14" FontAttributes="Bold"
+                                                   TextColor="#1a1a1a" LineBreakMode="WordWrap" />
+                                            <Label Text="{Binding Detail}" FontSize="12" TextColor="#4b5563"
+                                                   LineBreakMode="WordWrap" />
+                                            <Label Text="{Binding ConfidenceText}" FontSize="11"
+                                                   TextColor="#5b21b6" IsVisible="{Binding HasConfidence}" />
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="2" Text="{Binding ActionText}"
+                                                IsVisible="{Binding HasAction}"
+                                                Clicked="OnInsightActionClicked"
+                                                FontSize="12" HeightRequest="34" Padding="14,0"
+                                                VerticalOptions="Center"
+                                                BackgroundColor="#1F4E79" TextColor="White" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Devices (left) and selected device + commands (right) (IIE, 2026). -->
+            <Grid ColumnDefinitions="3*,2*" ColumnSpacing="14">
+
+                <!-- Search and filter. -->
+                <Border Grid.Column="0" BackgroundColor="White" Padding="14"
+                        StrokeThickness="0" StrokeShape="RoundRectangle 8" VerticalOptions="Start">
+                    <VerticalStackLayout Spacing="10">
+                        <FlexLayout Direction="Row" JustifyContent="SpaceBetween" AlignItems="Center">
+                            <Label Text="Devices" FontSize="16" FontAttributes="Bold" TextColor="#1F4E79" />
+                            <Label x:Name="ResultCountLabel" Text="" FontSize="11" TextColor="#6c757d" />
+                        </FlexLayout>
+
+                        <SearchBar x:Name="DeviceSearchBar"
+                                   Placeholder="Search MAC, location, category or sensor (press Enter)"
+                                   TextChanged="OnSearchTextChanged"
+                                   SearchButtonPressed="OnSearchButtonPressed"
+                                   BackgroundColor="#f5f7fa" TextColor="#1a1a1a"
+                                   PlaceholderColor="#9aa0a6" />
+
+                        <FlexLayout Direction="Row" Wrap="Wrap" AlignItems="Center">
+                            <Picker x:Name="CategoryPicker" Title="Category"
+                                    SelectedIndexChanged="OnCategoryChanged"
+                                    TextColor="#1a1a1a" TitleColor="#6c757d"
+                                    WidthRequest="190" Margin="0,0,10,6" />
+                            <Button x:Name="AlertAllButton" Text="All" CommandParameter=""
+                                    Clicked="OnAlertFilterClicked" FontSize="12" HeightRequest="32"
+                                    Padding="12,0" Margin="0,0,6,6" />
+                            <Button x:Name="AlertCriticalButton" Text="Critical" CommandParameter="critical"
+                                    Clicked="OnAlertFilterClicked" FontSize="12" HeightRequest="32"
+                                    Padding="12,0" Margin="0,0,6,6" />
+                            <Button x:Name="AlertWarningButton" Text="Warning" CommandParameter="warning"
+                                    Clicked="OnAlertFilterClicked" FontSize="12" HeightRequest="32"
+                                    Padding="12,0" Margin="0,0,6,6" />
+                            <Button x:Name="AlertOfflineButton" Text="Offline" CommandParameter="offline"
+                                    Clicked="OnAlertFilterClicked" FontSize="12" HeightRequest="32"
+                                    Padding="12,0" Margin="0,0,6,6" />
+                            <Button x:Name="AlertNormalButton" Text="Normal" CommandParameter="normal"
+                                    Clicked="OnAlertFilterClicked" FontSize="12" HeightRequest="32"
+                                    Padding="12,0" Margin="0,0,6,6" />
+                        </FlexLayout>
+
+                        <VerticalStackLayout x:Name="DeviceList" Spacing="6"
+                                             BindableLayout.EmptyView="No devices match. Start the simulator or clear the filters.">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="models:DeviceItem">
+                                    <Border BackgroundColor="{Binding CardBackground}" Stroke="{Binding CardBorder}"
+                                            StrokeThickness="1" Padding="12" StrokeShape="RoundRectangle 8">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnDeviceTapped" />
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10">
+                                            <Label Grid.Row="0" Grid.Column="0" Text="{Binding Mac}"
+                                                   FontSize="14" FontAttributes="Bold" TextColor="#1F4E79"
+                                                   FontFamily="Courier New" />
+                                            <Label Grid.Row="1" Grid.Column="0" Text="{Binding Location}"
+                                                   FontSize="11" TextColor="#6c757d" LineBreakMode="TailTruncation" />
+                                            <Label Grid.Row="2" Grid.Column="0" Text="{Binding ReadingSummary}"
+                                                   FontSize="12" TextColor="#333" LineBreakMode="TailTruncation" />
+
+                                            <Border Grid.Row="0" Grid.Column="1" BackgroundColor="{Binding StatusBackground}"
+                                                    Padding="10,4" StrokeThickness="0" StrokeShape="RoundRectangle 12"
+                                                    HorizontalOptions="End">
+                                                <Label Text="{Binding StatusText}" FontSize="10" FontAttributes="Bold"
+                                                       TextColor="{Binding StatusColor}" />
+                                            </Border>
+                                            <Label Grid.Row="1" Grid.Column="1" Text="{Binding Category}"
+                                                   FontSize="10" TextColor="#6c757d" HorizontalTextAlignment="End" />
+                                            <Label Grid.Row="2" Grid.Column="1" Text="MANUAL"
+                                                   IsVisible="{Binding HasOverride}"
+                                                   FontSize="10" FontAttributes="Bold" TextColor="#5b21b6"
+                                                   HorizontalTextAlignment="End" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Selected device and commands. -->
+                <VerticalStackLayout Grid.Column="1" Spacing="14">
+
+                    <Border BackgroundColor="White" Padding="14" StrokeThickness="0" StrokeShape="RoundRectangle 8">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Selected Device" FontSize="16" FontAttributes="Bold" TextColor="#1F4E79" />
+                            <Label x:Name="NoSelectionLabel" Text="Tap a device to see its timeline and controls."
+                                   FontSize="12" TextColor="#6c757d" />
+
+                            <VerticalStackLayout x:Name="DetailPanel" Spacing="8" IsVisible="False">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <VerticalStackLayout Spacing="2">
+                                        <Label x:Name="DetailMacLabel" FontSize="15" FontAttributes="Bold"
+                                               TextColor="#1a1a1a" FontFamily="Courier New" />
+                                        <Label x:Name="DetailLocationLabel" FontSize="11" TextColor="#6c757d" />
+                                    </VerticalStackLayout>
+                                    <Border x:Name="DetailStatusPill" Grid.Column="1" Padding="10,4" StrokeThickness="0"
+                                            StrokeShape="RoundRectangle 12" VerticalOptions="Start">
+                                        <Label x:Name="DetailStatusLabel" FontSize="10" FontAttributes="Bold" />
+                                    </Border>
+                                </Grid>
+
+                                <Label x:Name="DetailReadingsLabel" FontSize="13" TextColor="#333" />
+                                <Label x:Name="DetailAlertLabel" FontSize="12" TextColor="#991b1b" IsVisible="False" />
+
+                                <Label x:Name="ChartTitleLabel" Text="Timeline" FontSize="11"
+                                       FontAttributes="Bold" TextColor="#6c757d" />
+                                <GraphicsView x:Name="ChartView" HeightRequest="170" />
+
+                                <Label x:Name="OverrideLabel" FontSize="11" TextColor="#5b21b6" />
+
+                                <VerticalStackLayout x:Name="ValveControls" Spacing="6" IsVisible="False">
+                                    <Label Text="Irrigation valve" FontSize="11" FontAttributes="Bold" TextColor="#6c757d" />
+                                    <FlexLayout Direction="Row" Wrap="Wrap">
+                                        <Button Text="Open valve" Clicked="OnOpenValveClicked" FontSize="12"
+                                                HeightRequest="34" Padding="12,0" Margin="0,0,6,6"
+                                                BackgroundColor="#2e7d32" TextColor="White" />
+                                        <Button Text="Close valve" Clicked="OnCloseValveClicked" FontSize="12"
+                                                HeightRequest="34" Padding="12,0" Margin="0,0,6,6"
+                                                BackgroundColor="#991b1b" TextColor="White" />
+                                        <Button Text="Automatic" Clicked="OnAutoValveClicked" FontSize="12"
+                                                HeightRequest="34" Padding="12,0" Margin="0,0,6,6"
+                                                BackgroundColor="#f0f0f0" TextColor="#333" />
+                                    </FlexLayout>
+                                </VerticalStackLayout>
+
+                                <VerticalStackLayout x:Name="RelayControls" Spacing="6" IsVisible="False">
+                                    <Label Text="Pump relay" FontSize="11" FontAttributes="Bold" TextColor="#6c757d" />
+                                    <FlexLayout Direction="Row" Wrap="Wrap">
+                                        <Button Text="Relay on" Clicked="OnRelayOnClicked" FontSize="12"
+                                                HeightRequest="34" Padding="12,0" Margin="0,0,6,6"
+                                                BackgroundColor="#2e7d32" TextColor="White" />
+                                        <Button Text="Relay off" Clicked="OnRelayOffClicked" FontSize="12"
+                                                HeightRequest="34" Padding="12,0" Margin="0,0,6,6"
+                                                BackgroundColor="#991b1b" TextColor="White" />
+                                        <Button Text="Automatic" Clicked="OnAutoRelayClicked" FontSize="12"
+                                                HeightRequest="34" Padding="12,0" Margin="0,0,6,6"
+                                                BackgroundColor="#f0f0f0" TextColor="#333" />
+                                    </FlexLayout>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Fleet-wide commands and the undo stack. -->
+                    <Border BackgroundColor="White" Padding="14" StrokeThickness="0" StrokeShape="RoundRectangle 8">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Manual Overrides" FontSize="16" FontAttributes="Bold" TextColor="#1F4E79" />
+                            <FlexLayout Direction="Row" Wrap="Wrap">
+                                <Button Text="Shut down all valves" Clicked="OnShutAllValvesClicked" FontSize="12"
+                                        HeightRequest="34" Padding="12,0" Margin="0,0,6,6"
+                                        BackgroundColor="#991b1b" TextColor="White" />
+                                <Button Text="All valves automatic" Clicked="OnAllValvesAutoClicked" FontSize="12"
+                                        HeightRequest="34" Padding="12,0" Margin="0,0,6,6"
+                                        BackgroundColor="#f0f0f0" TextColor="#333" />
+                                <Button x:Name="UndoButton" Text="Undo last command" Clicked="OnUndoClicked" FontSize="12"
+                                        HeightRequest="34" Padding="12,0" Margin="0,0,6,6"
+                                        BackgroundColor="#1F4E79" TextColor="White" />
+                            </FlexLayout>
+                            <Label x:Name="CommandFeedbackLabel" Text="" FontSize="12" IsVisible="False" />
+
+                            <Label x:Name="StackTitleLabel" Text="Undo stack (top = next to undo)"
+                                   FontSize="11" FontAttributes="Bold" TextColor="#6c757d" />
+                            <VerticalStackLayout x:Name="StackList" Spacing="4"
+                                                 BindableLayout.EmptyView="No commands issued yet.">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="models:CommandRecord">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Padding="6,4"
+                                              BackgroundColor="#f5f7fa">
+                                            <Label Grid.Column="0" Text="{Binding TimeText}" FontSize="11"
+                                                   FontFamily="Courier New" TextColor="#6c757d" />
+                                            <Label Grid.Column="1" Text="{Binding Description}" FontSize="12"
+                                                   TextColor="#1a1a1a" LineBreakMode="TailTruncation" />
+                                            <Label Grid.Column="2" Text="{Binding SourceText}" FontSize="10"
+                                                   TextColor="#5b21b6" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </Grid>
+
+            <!-- Live packet stream (left) and alert events (right) (IIE, 2026). -->
+            <Grid ColumnDefinitions="3*,2*" ColumnSpacing="14">
+                <Border Grid.Column="0" BackgroundColor="#1e1e1e" Padding="10"
+                        StrokeThickness="0" StrokeShape="RoundRectangle 8" VerticalOptions="Start">
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Live Packet Stream - which queue each packet used" FontSize="13"
+                               FontAttributes="Bold" TextColor="#d1d5db" Padding="4" />
+                        <VerticalStackLayout x:Name="PacketList" Spacing="2"
+                                             BindableLayout.EmptyView="No packets processed yet.">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="models:ProcessedPacket">
+                                    <Grid ColumnDefinitions="64,74,*,Auto" ColumnSpacing="8" Padding="6,3"
+                                          BackgroundColor="{Binding RowBackground}">
+                                        <Label Grid.Column="0" Text="{Binding TimeText}" FontSize="11"
+                                               FontFamily="Courier New" TextColor="#9aa0a6" />
+                                        <Label Grid.Column="1" Text="{Binding LaneText}" FontSize="10"
+                                               FontAttributes="Bold" TextColor="{Binding LaneColor}" />
+                                        <Label Grid.Column="2" FontSize="11" FontFamily="Courier New"
+                                               TextColor="{Binding TextColor}" LineBreakMode="TailTruncation">
+                                            <Label.FormattedText>
+                                                <FormattedString>
+                                                    <Span Text="{Binding DeviceId}" />
+                                                    <Span Text="  " />
+                                                    <Span Text="{Binding ReadingText}" />
+                                                </FormattedString>
+                                            </Label.FormattedText>
+                                        </Label>
+                                        <Label Grid.Column="3" Text="{Binding DetailText}" FontSize="10"
+                                               TextColor="#9aa0a6" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Grid.Column="1" BackgroundColor="White" Padding="14"
+                        StrokeThickness="0" StrokeShape="RoundRectangle 8" VerticalOptions="Start">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Alert Events (unique - duplicates are suppressed)" FontSize="13"
+                               FontAttributes="Bold" TextColor="#1F4E79" />
+                        <VerticalStackLayout x:Name="EventList" Spacing="4"
+                                             BindableLayout.EmptyView="No alerts yet.">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="models:AlertEvent">
+                                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                                        <Label Grid.Column="0" Text="{Binding TimeText}" FontSize="11"
+                                               FontFamily="Courier New" TextColor="#6c757d" VerticalOptions="Center" />
+                                        <Border Grid.Column="1" BackgroundColor="{Binding TypeBackground}" Padding="6,2"
+                                                StrokeThickness="0" StrokeShape="RoundRectangle 8" VerticalOptions="Center">
+                                            <Label Text="{Binding TypeText}" FontSize="9" FontAttributes="Bold"
+                                                   TextColor="{Binding TypeColor}" />
+                                        </Border>
+                                        <VerticalStackLayout Grid.Column="2" Spacing="0">
+                                            <Label Text="{Binding DeviceId}" FontSize="11" FontAttributes="Bold"
+                                                   FontFamily="Courier New" TextColor="#1a1a1a" />
+                                            <Label Text="{Binding Detail}" FontSize="11" TextColor="#4b5563"
+                                                   LineBreakMode="WordWrap" />
+                                        </VerticalStackLayout>
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
+
+<!--
+  Reference List
+  IIE, 2026. PROG7312 POE. The Independent Institute of Education (Pty) Ltd.
+  Microsoft Docs, 2026. Bindable layouts in .NET MAUI. [online] Available at: <https://learn.microsoft.com/en-us/dotnet/maui/user-interface/layouts/bindablelayout> [Accessed 19 October 2026].
+  Microsoft Docs, 2026. GraphicsView in .NET MAUI. [online] Available at: <https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/graphicsview> [Accessed 19 October 2026].
+-->
